@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            meson ninja-build pkg-config \
+            libx11-dev libxcomposite-dev libxrandr-dev libxfixes-dev libxdamage-dev \
+            libwayland-dev wayland-protocols \
+            libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libavfilter-dev \
+            libva-dev libpulse-dev libdrm-dev libcap-dev \
+            libvulkan-dev libdbus-1-dev libpipewire-0.3-dev
+
+      - name: Configure
+        run: meson setup build
+
+      - name: Build
+        run: ninja -C build
+
+      - name: Upload binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpu-screen-recorder-linux-x86_64
+          path: |
+            build/gpu-screen-recorder
+            build/gsr-cli
+            build/gsr-kms-server
