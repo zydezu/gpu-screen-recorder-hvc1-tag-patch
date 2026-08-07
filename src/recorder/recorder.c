@@ -275,6 +275,9 @@ static int recorder_setup_video_encoder(gsr_recorder *self) {
 
     if(self->video_stream) {
         avcodec_parameters_from_context(self->video_stream->codecpar, self->video_codec_context);
+        if(self->video_codec_context->codec_id == AV_CODEC_ID_HEVC) {
+            self->video_stream->codecpar->codec_tag = MKTAG('h', 'v', 'c', '1');
+        }
         const size_t video_destination_id = gsr_encoder_add_recording_destination(&self->encoder, self->video_codec_context, self->av_format_context, self->video_stream, 0);
         if(self->settings.write_first_frame_ts && video_destination_id != (size_t)-1) {
             char ts_filepath[PATH_MAX + 4];

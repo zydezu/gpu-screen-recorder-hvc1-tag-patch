@@ -83,8 +83,8 @@ AVCodecContext *create_video_codec_context(enum AVPixelFormat pix_fmt, const AVC
     }
     //codec_context->chroma_sample_location = AVCHROMA_LOC_CENTER;
     // Can't use this because it's fucking broken in ffmpeg 8 or new mesa. It produces garbage output
-    //if(codec->id == AV_CODEC_ID_HEVC)
-    //    codec_context->codec_tag = MKTAG('h', 'v', 'c', '1'); // QuickTime on MacOS requires this or the video wont be playable
+    if(codec->id == AV_CODEC_ID_HEVC)
+        codec_context->codec_tag = MKTAG('h', 'v', 'c', '1'); // QuickTime on MacOS requires this or the video wont be playable
 
     if(settings->bitrate_mode == GSR_BITRATE_MODE_CBR) {
         codec_context->bit_rate = settings->video_bitrate;

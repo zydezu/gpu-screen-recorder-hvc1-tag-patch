@@ -133,6 +133,9 @@ bool gsr_recording_output_start(gsr_recording_output *self, const char *filename
         return false;
     }
     avcodec_parameters_from_context(video_stream->codecpar, video_codec_context);
+    if(video_codec_context->codec_id == AV_CODEC_ID_HEVC) {
+        video_stream->codecpar->codec_tag = MKTAG('h', 'v', 'c', '1');
+    }
 
     if(audio_capture->num_tracks > 0) {
         self->audio_streams = calloc(audio_capture->num_tracks, sizeof(gsr_recording_audio_stream));
