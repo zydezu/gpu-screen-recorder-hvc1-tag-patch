@@ -9,7 +9,7 @@ echo "Warning: this install.sh script is deprecated. Use meson directly instead 
 
 rm -rf build
 meson setup build
-meson configure --prefix=/usr --buildtype=release -Dsystemd=true -Dstrip=true build
+meson configure --prefix=/usr/local --buildtype=release -Dsystemd=true -Dstrip=true build
 ninja -C build install
 
 echo "Successfully installed gpu-screen-recorder"
