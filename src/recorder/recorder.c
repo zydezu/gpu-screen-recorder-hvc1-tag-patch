@@ -914,19 +914,19 @@ void gsr_recorder_destroy(gsr_recorder *self, bool exiting) {
     if(self->color_conversion_initialized)
         gsr_color_conversion_deinit(&self->color_conversion);
 
-    if(self->video_encoder)
-        gsr_video_encoder_destroy(self->video_encoder, self->video_codec_context);
-
-    if(self->encoder_initialized)
-        gsr_encoder_deinit(&self->encoder, exiting);
-
-    gsr_video_sources_deinit(&self->video_sources_data);
-
     if(self->video_frame)
         av_frame_free(&self->video_frame);
 
     if(self->video_codec_context)
         avcodec_free_context(&self->video_codec_context);
+
+    if(self->video_encoder)
+        gsr_video_encoder_destroy(self->video_encoder, NULL);
+
+    if(self->encoder_initialized)
+        gsr_encoder_deinit(&self->encoder, exiting);
+
+    gsr_video_sources_deinit(&self->video_sources_data);
 
     if(self->av_format_context) {
         if(self->av_format_context->pb && !(self->av_format_context->oformat->flags & AVFMT_NOFILE))
