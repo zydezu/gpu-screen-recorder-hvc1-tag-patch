@@ -1,4 +1,4 @@
-project('gpu-screen-recorder', 'c', version : '6.0.0', default_options : ['c_std=gnu11', 'warning_level=2'])
+project('gpu-screen-recorder', 'c', version : '6.0.1', default_options : ['c_std=gnu11', 'warning_level=2'])
 
 add_project_arguments('-Wshadow', language : 'c')
 if get_option('buildtype') == 'debug'
@@ -76,11 +76,12 @@ m_dep = cc.find_library('m', required : true)
 # Overrides the libav* dependencies below with a statically linked ffmpeg built from source.
 if get_option('ffmpeg_static') == true
     subproject('ffmpeg')
+    add_project_arguments('-DGSR_FFMPEG_STATIC', language : 'c')
 endif
 
 dep = [
-    dependency('threads'),
     m_dep,
+    dependency('threads'),
     dependency('libavcodec'),
     dependency('libavformat'),
     dependency('libavutil'),
