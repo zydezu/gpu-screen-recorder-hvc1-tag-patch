@@ -50,15 +50,15 @@ If you still prefer to install GPU Screen Recorder with a package manager instea
 Here are some known unofficial packages:
 * Alpine Linux: [gpu-screen-recorder](https://pkgs.alpinelinux.org/package/edge/testing/x86/gpu-screen-recorder)
 * AppImage [AppImage GitHub releases](https://github.com/pkgforge-dev/gpu-screen-recorder-AppImage/releases) - This is built with the FFmpeg patch which adds support for older NVIDIA GPUs. It also includes all of the video encoding drivers so you dont have to install anything extra
-* CentOS: [Copr](https://copr.fedorainfracloud.org/coprs/brycensranch/gpu-screen-recorder-git/)
-* Debian: [gpu-screen-recorder-cli](https://tracker.debian.org/pkg/gpu-screen-recorder) or [gpu-screen-recorder alternative repository](https://sekoohaka.ddns.net/?p=about#debian-repository)
-* Fedora: [Copr](https://copr.fedorainfracloud.org/coprs/brycensranch/gpu-screen-recorder-git/)
+* Debian: [gpu-screen-recorder-cli](https://tracker.debian.org/pkg/gpu-screen-recorder) or [gpu-screen-recorder alternative repository](https://sekoohaka.ddns.net/Sarisan/gpu-screen-recorder/packages)
+* Fedora: [Copr](https://copr.fedorainfracloud.org/coprs/brycensranch/gpu-screen-recorder-git/) (Note: Fedora disables hardware accelerated video encoding for h264/hevc on AMD by default)
+* Guix: [gpu-screen-recorder](https://packages.guix.gnu.org/packages/gpu-screen-recorder/5.15.3/)
 * Nix: [NixOS wiki](https://wiki.nixos.org/wiki/Gpu-screen-recorder)
 * Nobara: [Nobara wiki](https://wiki.nobaraproject.org/en/general-usage/additional-software/GPU-Screen-Recorder)
 * OpenMandriva: [gpu-screen-recorder](https://github.com/OpenMandrivaAssociation/gpu-screen-recorder)
 * openSUSE: [openSUSE software repository](https://software.opensuse.org/package/gpu-screen-recorder)
 * Ubuntu: [gpu-screen-recorder-cli](https://launchpad.net/ubuntu/+source/gpu-screen-recorder)
-* Void Linux: [gpu-screen-recorder](https://github.com/cherrybtw/gsr4xbps)
+* Void Linux: [unofficial gpu-screen-recorder repository](https://github.com/cherrybtw/gsr4xbps)
 
 # Dependencies
 GPU Screen Recorder uses meson build system so you need to install `meson` to build GPU Screen Recorder.
@@ -72,6 +72,7 @@ These are the dependencies needed to build GPU Screen Recorder:
 * libpulse
 * libdrm
 * libcap
+* libdbus
 * vulkan-headers
 * linux-api-headers
 
@@ -88,7 +89,6 @@ Only needed if you build GPU Screen Recorder with `-Dffmpeg_static=false` meson 
 
 ## Optional dependencies
 When building GPU Screen Recorder with portal support (`-Dportal=true` meson option, which is enabled by default) these dependencies are also needed:
-* libdbus
 * libpipewire (and libspa which is usually part of libpipewire)
 
 ## Runtime dependencies
@@ -288,7 +288,7 @@ Alternatively you can record with h264 codec (-k h264, which is also the default
 ## The video doesn't display or has a green/yellow overlay
 This can happen if your video player is missing the H264/HEVC video codecs. Either install the codecs or use mpv.
 ## I get stutter in the video
-Try recording to an SSD and make sure it's not using NTFS file system. Also try recording with "content" framerate mode (`-fm content`).
+Try recording to an SSD and make sure it's not using NTFS file system. Also try recording with "content" framerate mode (`-fm content`). On Wayland this "content" framerate mode is only available with `-w portal` capture option.
 ## GPU Screen Recorder records night light
 On KDE Plasma the night light tint is automatically removed from the recording (both in SDR and HDR mode).
 On other compositors you can record with desktop portal option (`-w portal`) instead which ignores night light, if you are ok with recording without HDR.
@@ -299,13 +299,7 @@ This is a [steam issue](https://github.com/ValveSoftware/steam-for-linux/issues/
 ## How do I apply audio effects, such as noise suppression?
 You have to use external software for that, such as Easy Effects or NoiseTorch.
 ## How do I choose which GPU to record/encode with?
-It's not really possible except in some cases. You can only record with the GPU that is displaying the graphics on your monitor.\
-Some laptops have display adapters that connect external monitors directly to the external GPU (if you have one)
-and on Wayland the external GPU will display the graphics for that monitor.
-In that case you can record the monitor with the external GPU by launching GPU Screen Recorder with [prime-run or by setting the DRI_PRIME environment variable](https://wiki.archlinux.org/title/PRIME) depending on your GPU brand.
-Alternatively you can capture with the desktop portal option (`-w portal`), which should allow you to capture any monitor.\
-However if you really want to change which GPU you want to record and encode with with then you can instead configure your display server (Xorg or Wayland compositor) to run with that GPU,
-then GPU Screen Recorder will automatically use that same GPU for recording and encoding.
+It's not possible. GPU Screen Recorder needs to do the capture and encoding on the same GPU, so GPU Screen Recorder will automatically choose the GPU associated with a monitor.
 ## The rotation of the video is incorrect when the monitor is rotated when using desktop portal capture
 This is a bug in kde plasma wayland. When using desktop portal capture and the monitor is rotated and a window is made fullscreen kde plasma wayland will give incorrect rotation to GPU Screen Recorder.
 This also affects other screen recording software such as obs studio.\
@@ -338,11 +332,13 @@ This is an nvidia power management driver bug which can happen when the system i
 ## Recording fails when using webcam on nvidia X11
 This is a known issue. The issue is that nvfbc which is used for screen capture only supports glx on older systems and glx is not compatible with the webcam capture method used in GPU Screen Recorder.
 This will be fixed in the future.
-## Desktop portal capture doesn't work on my AMD GPU on Hyprland
-This is a hyprland bug. Capture the monitor directly with `-w monitor` or use another Wayland compositor.
+## Desktop portal capture doesn't work on Hyprland
+This is a hyprland bug. I fixed it in xdg-desktop-portal-hyprland in [2026-08-29](https://github.com/hyprwm/xdg-desktop-portal-hyprland/commit/ba31964ee42b56bcb0d3b78a64ead5d8a1c3c6f6). If your xdg-desktop-portal-hyprland doesn't have that fix yet you have to capture the monitor directly with `-w monitor` instead or use another Wayland compositor.
 ## The captured video is laggy when capturing with desktop portal on COSMIC/Wlroots (sway)
 This is a bug in COSMIC and Wlroots. Their desktop portals send frame updates at low framerates (such as 25 fps) instead of the selected framerate (such as 60 fps). Capture a monitor directly instead (`-w DP-1` for example) to workaround that problem.
+## The video looks pixelated on wlroots (sway) when using desktop portal
+This appears to be a bug in wlroots or sway. Capturing a window instead fixes this problem.
 ## How to adjust the volume of the recorded audio?
 GPU Screen Recorder doesn't have the option to do that yet, but you can change the volume by starting recording and then open `pavucontrol`, go to the `Recording` tab and set the volume there. The system will remember the settings even after reboot, as long as the audio capture options remain the same.
 ## My game and recorded video is stuttering but my frame rate is high
-This is an issue with linux kernel graphics scheduling when the gpu usage is 99-100%. The only fix available at the moment is to run X11 with the compositor disabled. There is no known fix on Wayland at the moment. Hopefully this issue will be fixed in linux soon.
+This is an issue with linux kernel graphics scheduling when the gpu usage is 99-100%. The only workaround at the moment is to either run X11 with the compositor disabled or on Wayland it may work if you disable the screen tearing option in the desktop environment/compositor display settings and/or enable vsync in the game.
