@@ -1,36 +1,36 @@
 diff --git a/src/recorder/muxer.c b/src/recorder/muxer.c
-index 806921d..c19bee2 100644
+index b36d8f7..e0e23db 100644
 --- a/src/recorder/muxer.c
 +++ b/src/recorder/muxer.c
-@@ -133,6 +133,9 @@ bool gsr_recording_output_start(gsr_recording_output *self, const char *filename
+@@ -152,6 +152,9 @@ bool gsr_recording_output_start(gsr_recording_output *self, const char *filename
          return false;
      }
      avcodec_parameters_from_context(video_stream->codecpar, video_codec_context);
 +    if(video_codec_context->codec_id == AV_CODEC_ID_HEVC) {
 +        video_stream->codecpar->codec_tag = MKTAG('h', 'v', 'c', '1');
 +    }
-
+ 
      if(audio_capture->num_tracks > 0) {
          self->audio_streams = calloc(audio_capture->num_tracks, sizeof(gsr_recording_audio_stream));
 diff --git a/src/recorder/recorder.c b/src/recorder/recorder.c
-index 901077c..79fa293 100644
+index 6731ea0..e1a508a 100644
 --- a/src/recorder/recorder.c
 +++ b/src/recorder/recorder.c
-@@ -275,6 +275,9 @@ static int recorder_setup_video_encoder(gsr_recorder *self) {
-
+@@ -284,6 +284,9 @@ static int recorder_setup_video_encoder(gsr_recorder *self) {
+ 
      if(self->video_stream) {
          avcodec_parameters_from_context(self->video_stream->codecpar, self->video_codec_context);
 +        if(self->video_codec_context->codec_id == AV_CODEC_ID_HEVC) {
 +            self->video_stream->codecpar->codec_tag = MKTAG('h', 'v', 'c', '1');
 +        }
-         const size_t video_destination_id = gsr_encoder_add_recording_destination(&self->encoder, self->video_codec_context, self->av_format_context, self->video_stream, 0);
+         const size_t video_destination_id = gsr_encoder_add_recording_destination(&self->encoder, self->video_codec_context, self->av_format_context, self->video_stream, GSR_RECORDING_FIRST_PTS_CAPTURE_START);
          if(self->settings.write_first_frame_ts && video_destination_id != (size_t)-1) {
              char ts_filepath[PATH_MAX + 4];
 diff --git a/src/recorder/video_codec.c b/src/recorder/video_codec.c
-index a21e4ec..9c04a84 100644
+index c69c53c..9e7be7f 100644
 --- a/src/recorder/video_codec.c
 +++ b/src/recorder/video_codec.c
-@@ -83,8 +83,8 @@ AVCodecContext *create_video_codec_context(enum AVPixelFormat pix_fmt, const AVC
+@@ -84,8 +84,8 @@ AVCodecContext *create_video_codec_context(enum AVPixelFormat pix_fmt, const AVC
      }
      //codec_context->chroma_sample_location = AVCHROMA_LOC_CENTER;
      // Can't use this because it's fucking broken in ffmpeg 8 or new mesa. It produces garbage output
@@ -38,6 +38,6 @@ index a21e4ec..9c04a84 100644
 -    //    codec_context->codec_tag = MKTAG('h', 'v', 'c', '1'); // QuickTime on MacOS requires this or the video wont be playable
 +    if(codec->id == AV_CODEC_ID_HEVC)
 +        codec_context->codec_tag = MKTAG('h', 'v', 'c', '1'); // QuickTime on MacOS requires this or the video wont be playable
-
+ 
      if(settings->bitrate_mode == GSR_BITRATE_MODE_CBR) {
          codec_context->bit_rate = settings->video_bitrate;
