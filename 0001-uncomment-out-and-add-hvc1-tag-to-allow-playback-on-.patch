@@ -1,5 +1,5 @@
 diff --git a/src/recorder/muxer.c b/src/recorder/muxer.c
-index b36d8f7..e0e23db 100644
+index 657a48c..64085ce 100644
 --- a/src/recorder/muxer.c
 +++ b/src/recorder/muxer.c
 @@ -152,6 +152,9 @@ bool gsr_recording_output_start(gsr_recording_output *self, const char *filename
@@ -13,10 +13,10 @@ index b36d8f7..e0e23db 100644
      if(audio_capture->num_tracks > 0) {
          self->audio_streams = calloc(audio_capture->num_tracks, sizeof(gsr_recording_audio_stream));
 diff --git a/src/recorder/recorder.c b/src/recorder/recorder.c
-index 6731ea0..e1a508a 100644
+index 0557703..89fd0b9 100644
 --- a/src/recorder/recorder.c
 +++ b/src/recorder/recorder.c
-@@ -284,6 +284,9 @@ static int recorder_setup_video_encoder(gsr_recorder *self) {
+@@ -303,6 +303,9 @@ static int recorder_setup_video_encoder(gsr_recorder *self) {
  
      if(self->video_stream) {
          avcodec_parameters_from_context(self->video_stream->codecpar, self->video_codec_context);
@@ -27,7 +27,7 @@ index 6731ea0..e1a508a 100644
          if(self->settings.write_first_frame_ts && video_destination_id != (size_t)-1) {
              char ts_filepath[PATH_MAX + 4];
 diff --git a/src/recorder/video_codec.c b/src/recorder/video_codec.c
-index c69c53c..9e7be7f 100644
+index a6ee115..2645ae9 100644
 --- a/src/recorder/video_codec.c
 +++ b/src/recorder/video_codec.c
 @@ -84,8 +84,8 @@ AVCodecContext *create_video_codec_context(enum AVPixelFormat pix_fmt, const AVC
