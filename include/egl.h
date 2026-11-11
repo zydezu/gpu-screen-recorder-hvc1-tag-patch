@@ -129,6 +129,7 @@ typedef void(*__GLXextFuncPtr)(void);
 #define GL_LINEAR                               0x2601
 #define GL_FRAMEBUFFER                          0x8D40
 #define GL_COLOR_ATTACHMENT0                    0x8CE0
+#define GL_COLOR_ATTACHMENT1                    0x8CE1
 #define GL_FRAMEBUFFER_COMPLETE                 0x8CD5
 #define GL_DYNAMIC_DRAW                         0x88E8
 #define GL_ARRAY_BUFFER                         0x8892
@@ -145,6 +146,9 @@ typedef void(*__GLXextFuncPtr)(void);
 #define GL_ALL_BARRIER_BITS                     0xFFFFFFFF
 #define GL_PIXEL_UNPACK_BUFFER                  0x88EC
 #define GL_MAP_WRITE_BIT                        0x0002
+#define GL_SYNC_GPU_COMMANDS_COMPLETE           0x9117
+#define GL_ALREADY_SIGNALED                     0x911A
+#define GL_CONDITION_SATISFIED                  0x911C
 
 #define GL_VENDOR                               0x1F00
 #define GL_RENDERER                             0x1F01
@@ -178,8 +182,10 @@ typedef void (*FUNC_glBufferStorageMemEXT)(unsigned int target, ssize_t size, un
 typedef void (*FUNC_glNamedBufferStorageMemEXT)(unsigned int buffer, ssize_t size, unsigned int memory, uint64_t offset);
 typedef void (*FUNC_glMemoryObjectParameterivEXT)(unsigned int memoryObject, unsigned int pname, const int *params);
 typedef void (*FUNC_glGenSemaphoresEXT)(int n, unsigned int *semaphores);
+typedef void (*FUNC_glDeleteSemaphoresEXT)(int n, const unsigned int *semaphores);
 typedef void (*FUNC_glImportSemaphoreFdEXT)(unsigned int semaphore, unsigned int handleType, int fd);
 typedef void (*FUNC_glSignalSemaphoreEXT)(unsigned int semaphore, unsigned int numBufferBarriers, const unsigned int *buffers, unsigned int numTextureBarriers, const unsigned int *textures, const unsigned int *dstLayouts);
+typedef void (*FUNC_glWaitSemaphoreEXT)(unsigned int semaphore, unsigned int numBufferBarriers, const unsigned int *buffers, unsigned int numTextureBarriers, const unsigned int *textures, const unsigned int *srcLayouts);
 
 typedef enum {
     GSR_GL_CONTEXT_TYPE_EGL,
@@ -249,8 +255,10 @@ struct gsr_egl {
     FUNC_glNamedBufferStorageMemEXT glNamedBufferStorageMemEXT;
     FUNC_glMemoryObjectParameterivEXT glMemoryObjectParameterivEXT;
     FUNC_glGenSemaphoresEXT glGenSemaphoresEXT;
+    FUNC_glDeleteSemaphoresEXT glDeleteSemaphoresEXT;
     FUNC_glImportSemaphoreFdEXT glImportSemaphoreFdEXT;
     FUNC_glSignalSemaphoreEXT glSignalSemaphoreEXT;
+    FUNC_glWaitSemaphoreEXT glWaitSemaphoreEXT;
 
     __GLXextFuncPtr (*glXGetProcAddress)(const unsigned char *procName);
     GLXFBConfig* (*glXChooseFBConfig)(Display *dpy, int screen, const int *attribList, int *nitems);
@@ -333,6 +341,10 @@ struct gsr_egl {
     void (*glScissor)(int x, int y, int width, int height);
     void (*glCreateBuffers)(int n, unsigned int *buffers);
     void (*glReadPixels)(int x, int y, int width, int height, unsigned int format, unsigned int type, void *pixels);
+    void (*glReadBuffer)(unsigned int src);
+    void* (*glFenceSync)(unsigned int condition, unsigned int flags);
+    unsigned int (*glClientWaitSync)(void *sync, unsigned int flags, uint64_t timeout);
+    void (*glDeleteSync)(void *sync);
     void* (*glMapBufferRange)(unsigned int target, intptr_t offset, ssize_t length, unsigned int access);
     unsigned char (*glUnmapBuffer)(unsigned int target);
     void (*glGetIntegerv)(unsigned int pname, int *params);

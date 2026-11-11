@@ -360,8 +360,10 @@ static bool gsr_egl_proc_load_egl(gsr_egl *self) {
     self->glMemoryObjectParameterivEXT = (FUNC_glMemoryObjectParameterivEXT)self->eglGetProcAddress("glMemoryObjectParameterivEXT");
 
     self->glGenSemaphoresEXT = (FUNC_glGenSemaphoresEXT)self->eglGetProcAddress("glGenSemaphoresEXT");
+    self->glDeleteSemaphoresEXT = (FUNC_glDeleteSemaphoresEXT)self->eglGetProcAddress("glDeleteSemaphoresEXT");
     self->glImportSemaphoreFdEXT = (FUNC_glImportSemaphoreFdEXT)self->eglGetProcAddress("glImportSemaphoreFdEXT");
     self->glSignalSemaphoreEXT = (FUNC_glSignalSemaphoreEXT)self->eglGetProcAddress("glSignalSemaphoreEXT");
+    self->glWaitSemaphoreEXT = (FUNC_glWaitSemaphoreEXT)self->eglGetProcAddress("glWaitSemaphoreEXT");
 
     if(!self->eglExportDMABUFImageQueryMESA) {
         gsr_log(GSR_LOG_LEVEL_ERROR, "gsr_egl_load failed: could not find eglExportDMABUFImageQueryMESA");
@@ -478,6 +480,10 @@ static bool gsr_egl_load_gl(gsr_egl *self, void *library) {
         { (void**)&self->glDebugMessageCallback, "glDebugMessageCallback" },
         { (void**)&self->glScissor, "glScissor" },
         { (void**)&self->glReadPixels, "glReadPixels" },
+        { (void**)&self->glReadBuffer, "glReadBuffer" },
+        { (void**)&self->glFenceSync, "glFenceSync" },
+        { (void**)&self->glClientWaitSync, "glClientWaitSync" },
+        { (void**)&self->glDeleteSync, "glDeleteSync" },
         { (void**)&self->glMapBufferRange, "glMapBufferRange" },
         { (void**)&self->glUnmapBuffer, "glUnmapBuffer" },
         { (void**)&self->glGetIntegerv, "glGetIntegerv" },
@@ -684,7 +690,4 @@ void gsr_egl_swap_buffers(gsr_egl *self) {
     self->glFlush();
     // TODO: Use the minimal barrier required
     self->glMemoryBarrier(GL_ALL_BARRIER_BITS); // GL_SHADER_IMAGE_ACCESS_BARRIER_BIT
-    // TODO: This is needed on nvidia because the cursor can flicker otherwise. Find a better solution
-    if(self->gpu_info.vendor == GSR_GPU_VENDOR_NVIDIA)
-        self->glFinish();
 }

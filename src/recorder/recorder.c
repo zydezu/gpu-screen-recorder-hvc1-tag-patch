@@ -232,7 +232,7 @@ static int recorder_setup_video_encoder(gsr_recorder *self) {
         return select_video_codec_result;
     }
 
-    const enum AVPixelFormat video_pix_fmt = get_pixel_format(self->settings.video_codec, self->egl->gpu_info.vendor, self->settings.video_encoder == GSR_VIDEO_ENCODER_HW_CPU);
+    const enum AVPixelFormat video_pix_fmt = get_pixel_format(self->settings.video_codec, self->egl->gpu_info.vendor, self->settings.pixel_format, self->settings.video_encoder == GSR_VIDEO_ENCODER_HW_CPU);
     self->video_codec_context = create_video_codec_context(video_pix_fmt, video_codec_f, self->egl, &self->settings, self->video_size.x, self->video_size.y);
     if(!self->settings.is_replaying)
         self->video_stream = create_stream(self->av_format_context, self->video_codec_context);
@@ -276,6 +276,7 @@ static int recorder_setup_video_encoder(gsr_recorder *self) {
     gsr_color_conversion_params color_conversion_params;
     memset(&color_conversion_params, 0, sizeof(color_conversion_params));
     color_conversion_params.color_range = self->settings.color_range;
+    color_conversion_params.yuv_matrix = self->video_codec_context->colorspace == AVCOL_SPC_BT2020_NCL ? GSR_YUV_MATRIX_BT2020 : GSR_YUV_MATRIX_BT709;
     color_conversion_params.egl = self->egl;
     color_conversion_params.load_external_image_shader = gsr_video_sources_uses_external_image(self->video_sources);
     gsr_video_encoder_get_textures(self->video_encoder, color_conversion_params.destination_textures, color_conversion_params.destination_textures_size, &color_conversion_params.num_destination_textures, &color_conversion_params.destination_color);
@@ -614,8 +615,7 @@ static void recorder_capture_and_encode_frame(gsr_recorder *self, bool damaged) 
     const int64_t num_missed_frames = expected_frames - self->video_pts_counter;
 
     if(damaged && num_missed_frames >= 1 && !self->paused) {
-        // TODO: Dont do this if no damage?
-        self->egl->glClear(0);
+        gsr_video_encoder_prepare_frame(self->video_encoder, self->video_frame, &self->color_conversion);
 
         gsr_damage_clear(&self->damage);
         gsr_plugins_clear_damage(&self->plugins);
@@ -962,8 +962,8 @@ static void gsr_recorder_stop_recording(gsr_recorder *self) {
     bool final_replay_save_result = false;
     const char *final_replay_save_output_filepath = NULL;
     if(gsr_replay_save_join(&self->replay_save, &final_replay_save_result, &final_replay_save_output_filepath)) {
-        if(final_replay_save_output_filepath[0] != '\0' && self->callbacks.replay_saved)
-            self->callbacks.replay_saved(final_replay_save_output_filepath, self->callbacks.userdata);
+        if(self->callbacks.replay_saved)
+            self->callbacks.replay_saved(final_replay_save_output_filepath[0] == '\0' || !final_replay_save_result ? NULL : final_replay_save_output_filepath, self->callbacks.userdata);
     }
 
     gsr_plugins_deinit(&self->plugins);
