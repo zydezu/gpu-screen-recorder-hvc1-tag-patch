@@ -1,7 +1,7 @@
 [wrap-file]
-directory = ffmpeg-9.0
-source_url = https://ffmpeg.org/releases/ffmpeg-9.0.tar.xz
-source_filename = ffmpeg-9.0.tar.xz
-source_hash = 7f607a00dd0d28a729d5a4811205812eef01cf6ef6155025febb6f36a9062d52
+directory = ffmpeg-9.1
+source_url = https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+source_filename = ffmpeg-9.1.tar.xz
+source_hash = 1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
 patch_directory = ffmpeg
 diff_files = ffmpeg-nvenc-runtime-api-version.patch, ffmpeg-mbedtls-default-ca-certs.patch
