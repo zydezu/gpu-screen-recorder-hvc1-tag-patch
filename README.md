@@ -36,6 +36,12 @@ When you run `install.sh` it will use the system FFmpeg version. Depending on yo
 To fix this you can instead build GPU Screen Recorder with an FFmpeg patch that adds support for older NVIDIA GPUs, which you can do by using the `-Dffmpeg_static=true` meson option, for example:
 `meson setup --buildtype=release -Dffmpeg_static=true -Dstrip=true build`.
 
+### Per-user installation
+To install into `~/.local` instead of `/usr/local`, run `./install-local.sh`. It does not require root and installs the binaries to `~/.local/bin`.
+You can override the prefix with `PREFIX=/some/path ./install-local.sh`.
+Because `gsr-kms-server` is installed in a user-writable directory, it does not receive `cap_sys_admin`; use `-w portal` for monitor capture, or install system-wide if you need KMS capture.
+An AUR PKGBUILD for the hvc1-patched git version is available under `aur/gpu-screen-recorder-hvc1-git`.
+
 You can also install GPU Screen Recorder from [flathub](https://flathub.org/apps/details/com.dec05eba.gpu_screen_recorder), which is the easiest method
 to install GPU Screen Recorder on non-arch based distros (it includes both this CLI and the [UI version](https://git.dec05eba.com/gpu-screen-recorder-ui/about/)).
 The flatpak version is built with the FFmpeg patch so it works on older NVIDIA GPUs as well. Flatpak also includes all of the video encoding drivers so you dont have to install anything extra.

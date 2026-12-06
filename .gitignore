@@ -15,6 +15,7 @@ tests/compile_commands.json
 .vscode/
 
 build/
+build-local/
 debug-build/
 
 *.o
