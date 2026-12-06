@@ -421,6 +421,7 @@ static int recorder_open_output(gsr_recorder *self) {
     }
 
     if(!self->settings.is_replaying) {
+        add_video_encoding_metadata(self->av_format_context, self->video_codec_context, &self->settings);
         if(!av_write_header(self->av_format_context, &self->settings))
             return GSR_ERROR_GENERIC;
     }
@@ -670,7 +671,7 @@ static void recorder_capture_and_encode_frame(gsr_recorder *self, bool damaged) 
         }
 
         gsr_egl_swap_buffers(self->egl);
-        gsr_video_encoder_copy_textures_to_frame(self->video_encoder, self->video_frame, self->output_color_conversion);
+        gsr_video_encoder_copy_textures_to_frame(self->video_encoder, self->video_frame, &self->color_conversion);
 
         for(size_t video_source_index = 0; video_source_index < self->video_sources->num_items; ++video_source_index) {
             gsr_video_source *video_source = &self->video_sources->items[video_source_index];

@@ -1,4 +1,4 @@
-project('gpu-screen-recorder', 'c', version : '6.1.7', default_options : ['c_std=gnu11', 'warning_level=2'])
+project('gpu-screen-recorder', 'c', version : '6.2.1', default_options : ['c_std=gnu11', 'warning_level=2'])
 
 add_project_arguments('-Wshadow', language : 'c')
 if get_option('buildtype') == 'debug'
@@ -41,6 +41,7 @@ src = [
     'src/recorder/capture_setup.c',
     'src/recorder/audio_input.c',
     'src/recorder/audio_capture.c',
+    'src/recorder/audio_resampler.c',
     'src/recorder/recording_clock.c',
     'src/recorder/muxer.c',
     'src/recorder/replay_save.c',
@@ -74,10 +75,22 @@ src += protocol_src
 cc = meson.get_compiler('c')
 m_dep = cc.find_library('m', required : true)
 
-# Overrides the libav* dependencies below with a statically linked ffmpeg built from source.
-if get_option('ffmpeg_static') == true
-    subproject('ffmpeg')
-    add_project_arguments('-DGSR_FFMPEG_STATIC', language : 'c')
+ffmpeg_static = get_option('ffmpeg_static')
+ffmpeg_shared = get_option('ffmpeg_shared')
+ffmpeg_build_rpath = ''
+
+if ffmpeg_static and ffmpeg_shared
+    error('The ffmpeg_static and ffmpeg_shared options can not both be enabled')
+endif
+
+if get_option('ffmpeg_decoding') and not ffmpeg_shared
+    error('The ffmpeg_decoding option requires the ffmpeg_shared option')
+endif
+
+# Overrides the libav* dependencies below with ffmpeg built from source.
+if ffmpeg_static or ffmpeg_shared
+    subdir('extra/ffmpeg')
+    add_project_arguments('-DGSR_FFMPEG_BUNDLED', language : 'c')
 endif
 
 dep = [
@@ -138,11 +151,13 @@ add_project_arguments('-DGSR_VERSION="' + meson.project_version() + '"', languag
 
 executable('gsr-kms-server', 'kms/server/kms_server.c', dependencies : dependency('libdrm'), c_args : '-fstack-protector-all', install : true)
 executable('gsr-cli', ['tools/gsr-cli/main.c', 'src/json.c', 'src/log.c'], install : true)
-executable('gpu-screen-recorder', src, dependencies : dep, install : true)
+executable('gpu-screen-recorder', src, dependencies : dep, build_rpath : ffmpeg_build_rpath, install : true)
 
 install_headers('plugin/plugin.h', install_dir : 'include/gsr')
 install_man('gpu-screen-recorder.1', 'gsr-cli.1', 'gsr-kms-server.1')
 install_subdir('scripts', install_dir: 'share/gpu-screen-recorder')
+install_data('LICENSE', install_dir : 'share/licenses/gpu-screen-recorder')
+install_subdir('external_licenses', install_dir : 'share/licenses/gpu-screen-recorder', strip_directory : true)
 
 if get_option('systemd') == true
     install_data(files('extra/gpu-screen-recorder.service'), install_dir : 'lib/systemd/user')
