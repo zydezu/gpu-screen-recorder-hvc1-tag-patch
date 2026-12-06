@@ -1,0 +1,196 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. 6.2.1-hvc1)"
+        required: true
+      changelog:
+        description: "Release notes / changelog"
+        required: false
+      release_type:
+        description: "Release type"
+        required: true
+        type: choice
+        default: draft
+        options:
+          - draft
+          - prerelease
+          - release
+
+jobs:
+  linux_x64:
+    name: Build Linux x64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            meson ninja-build pkg-config \
+            libx11-dev libxcomposite-dev libxrandr-dev libxfixes-dev libxdamage-dev \
+            libwayland-dev wayland-protocols \
+            libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libavfilter-dev \
+            libva-dev libpulse-dev libdrm-dev libcap-dev \
+            libvulkan-dev libdbus-1-dev libpipewire-0.3-dev
+
+      - name: Configure
+        run: meson setup build --buildtype=release -Dstrip=true
+
+      - name: Build
+        run: ninja -C build
+
+      - name: Package
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${TAG//\//-}"
+          name="gpu-screen-recorder-${tag}-linux-x64"
+          mkdir -p "dist/${name}/licenses"
+          cp build/gpu-screen-recorder build/gsr-cli build/gsr-kms-server "dist/${name}/"
+          cp gpu-screen-recorder.1 gsr-cli.1 gsr-kms-server.1 "dist/${name}/"
+          cp LICENSE "dist/${name}/"
+          cp -r external_licenses/. "dist/${name}/licenses/"
+          cp -r scripts "dist/${name}/"
+          cat > "dist/${name}/INSTALL.txt" <<'EOF'
+          Install the binaries:
+            sudo install -Dm755 gpu-screen-recorder gsr-cli gsr-kms-server /usr/local/bin/
+
+          Allow capturing the screen without a password prompt (AMD/Intel, and NVIDIA on Wayland):
+            sudo setcap cap_sys_admin+ep /usr/local/bin/gsr-kms-server
+
+          Install the man pages:
+            sudo install -Dm644 gpu-screen-recorder.1 gsr-cli.1 gsr-kms-server.1 /usr/local/share/man/man1/
+
+          Install the helper scripts:
+            sudo install -d /usr/local/share/gpu-screen-recorder
+            sudo cp -r scripts/. /usr/local/share/gpu-screen-recorder/
+          EOF
+          tar -C dist --owner=0 --group=0 --numeric-owner -czf "dist/${name}.tar.gz" "${name}"
+
+      - name: Upload Linux x64 artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: gpu-screen-recorder-linux-x64
+          path: dist/*.tar.gz
+
+  linux_arm64:
+    name: Build Linux ARM64
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            meson ninja-build pkg-config \
+            libx11-dev libxcomposite-dev libxrandr-dev libxfixes-dev libxdamage-dev \
+            libwayland-dev wayland-protocols \
+            libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libavfilter-dev \
+            libva-dev libpulse-dev libdrm-dev libcap-dev \
+            libvulkan-dev libdbus-1-dev libpipewire-0.3-dev
+
+      - name: Configure
+        run: meson setup build --buildtype=release -Dstrip=true
+
+      - name: Build
+        run: ninja -C build
+
+      - name: Package
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${TAG//\//-}"
+          name="gpu-screen-recorder-${tag}-linux-arm64"
+          mkdir -p "dist/${name}/licenses"
+          cp build/gpu-screen-recorder build/gsr-cli build/gsr-kms-server "dist/${name}/"
+          cp gpu-screen-recorder.1 gsr-cli.1 gsr-kms-server.1 "dist/${name}/"
+          cp LICENSE "dist/${name}/"
+          cp -r external_licenses/. "dist/${name}/licenses/"
+          cp -r scripts "dist/${name}/"
+          cat > "dist/${name}/INSTALL.txt" <<'EOF'
+          Install the binaries:
+            sudo install -Dm755 gpu-screen-recorder gsr-cli gsr-kms-server /usr/local/bin/
+
+          Allow capturing the screen without a password prompt (AMD/Intel, and NVIDIA on Wayland):
+            sudo setcap cap_sys_admin+ep /usr/local/bin/gsr-kms-server
+
+          Install the man pages:
+            sudo install -Dm644 gpu-screen-recorder.1 gsr-cli.1 gsr-kms-server.1 /usr/local/share/man/man1/
+
+          Install the helper scripts:
+            sudo install -d /usr/local/share/gpu-screen-recorder
+            sudo cp -r scripts/. /usr/local/share/gpu-screen-recorder/
+          EOF
+          tar -C dist --owner=0 --group=0 --numeric-owner -czf "dist/${name}.tar.gz" "${name}"
+
+      - name: Upload Linux ARM64 artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: gpu-screen-recorder-linux-arm64
+          path: dist/*.tar.gz
+
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    needs:
+      - linux_x64
+      - linux_arm64
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: releases
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          cd releases
+          sha256sum *.tar.gz > SHA256SUMS
+
+      - name: List artifacts
+        run: ls -la releases/
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          CHANGELOG: ${{ inputs.changelog }}
+          RELEASE_TYPE: ${{ inputs.release_type }}
+        run: |
+          flags=()
+
+          case "$RELEASE_TYPE" in
+            draft)
+              flags+=(--draft)
+              ;;
+            prerelease)
+              flags+=(--prerelease)
+              ;;
+            release|"")
+              ;;
+            *)
+              echo "Unknown release type: $RELEASE_TYPE"
+              exit 1
+              ;;
+          esac
+
+          if [ -n "$CHANGELOG" ]; then
+            flags+=(--notes "$CHANGELOG")
+          else
+            flags+=(--generate-notes)
+          fi
+
+          gh release create "$TAG" releases/* \
+            --title "gpu-screen-recorder $TAG (hvc1 tag patch)" \
+            "${flags[@]}"
