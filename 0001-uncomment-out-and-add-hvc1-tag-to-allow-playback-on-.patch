@@ -1,8 +1,8 @@
 diff --git a/src/recorder/muxer.c b/src/recorder/muxer.c
-index 657a48c..64085ce 100644
+index 73cecc1..6491e9e 100644
 --- a/src/recorder/muxer.c
 +++ b/src/recorder/muxer.c
-@@ -152,6 +152,9 @@ bool gsr_recording_output_start(gsr_recording_output *self, const char *filename
+@@ -177,6 +177,9 @@ bool gsr_recording_output_start(gsr_recording_output *self, const char *filename
          return false;
      }
      avcodec_parameters_from_context(video_stream->codecpar, video_codec_context);
@@ -13,7 +13,7 @@ index 657a48c..64085ce 100644
      if(audio_capture->num_tracks > 0) {
          self->audio_streams = calloc(audio_capture->num_tracks, sizeof(gsr_recording_audio_stream));
 diff --git a/src/recorder/recorder.c b/src/recorder/recorder.c
-index 0557703..89fd0b9 100644
+index 176cd68..8aead40 100644
 --- a/src/recorder/recorder.c
 +++ b/src/recorder/recorder.c
 @@ -303,6 +303,9 @@ static int recorder_setup_video_encoder(gsr_recorder *self) {
@@ -27,10 +27,10 @@ index 0557703..89fd0b9 100644
          if(self->settings.write_first_frame_ts && video_destination_id != (size_t)-1) {
              char ts_filepath[PATH_MAX + 4];
 diff --git a/src/recorder/video_codec.c b/src/recorder/video_codec.c
-index a6ee115..2645ae9 100644
+index 45a311a..8ae4a79 100644
 --- a/src/recorder/video_codec.c
 +++ b/src/recorder/video_codec.c
-@@ -84,8 +84,8 @@ AVCodecContext *create_video_codec_context(enum AVPixelFormat pix_fmt, const AVC
+@@ -95,8 +95,8 @@ AVCodecContext *create_video_codec_context(enum AVPixelFormat pix_fmt, const AVC
      }
      //codec_context->chroma_sample_location = AVCHROMA_LOC_CENTER;
      // Can't use this because it's fucking broken in ffmpeg 8 or new mesa. It produces garbage output
