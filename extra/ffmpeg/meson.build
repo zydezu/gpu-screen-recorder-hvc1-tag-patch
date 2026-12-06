@@ -52,6 +52,11 @@ endif
 
 ffmpeg_cflags = run_command(pkgconfig, '--cflags', ffmpeg_libs, env : pkgconfig_env, check : true).stdout().split()
 ffmpeg_ldflags = run_command(pkgconfig, pkgconfig_libs_args, ffmpeg_libs, env : pkgconfig_env, check : true).stdout().split()
+if ffmpeg_static
+    # ffmpeg detects some libraries (such as libmp3lame) without pkg-config and only records
+    # "-lmp3lame" in its pkg-config files, so make sure the libraries we built are found first.
+    ffmpeg_ldflags = ['-L' + (deps_prefix / 'lib')] + ffmpeg_ldflags
+endif
 
 ffmpeg_dep = declare_dependency(compile_args : ffmpeg_cflags, link_args : ffmpeg_ldflags)
 

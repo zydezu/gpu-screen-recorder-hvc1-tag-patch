@@ -267,6 +267,8 @@ case $library in
         # ffmpeg is not built with lto because gcc then skips the stack realignment for 32-byte aligned local arrays
         # (LOCAL_ALIGNED_32), which randomly crashes the avx2 vp9 decoder depending on the stack alignment at startup.
         set -- --cc="$CC" \
+            --extra-cflags="-I$deps_prefix/include" \
+            --extra-ldflags="-L$deps_prefix/lib" \
             --pkg-config-flags=--static \
             --disable-debug \
             --disable-everything \
