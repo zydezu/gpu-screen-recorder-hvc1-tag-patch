@@ -31,15 +31,18 @@ This software works on X11 and Wayland on AMD, Intel and NVIDIA.
 
 # Installation
 If you are running an Arch Linux based distro then you can find gpu screen recorder in the official repositories under the name gpu-screen-recorder (`sudo pacman -S gpu-screen-recorder`).
-If you are running another distro then you can run `sudo ./install.sh` to build and install GPU Screen Recorder from source, but you need to manually install the dependencies, as described below.
+If you are running another distro then you can run `./install.sh` to build and install GPU Screen Recorder from source, but you need to manually install the dependencies, as described below.
+`./install.sh` installs into `~/.local` by default and does not require root. For a system-wide install into `/usr`, run `PREFIX=/usr sudo ./install.sh`.
+It never installs into `/usr/local`; that prefix is reserved for software installed by the local administrator.
 When you run `install.sh` it will use the system FFmpeg version. Depending on your system FFmpeg version, older NVIDIA GPUs may not be supported (GTX 1080 or older).
 To fix this you can instead build GPU Screen Recorder with an FFmpeg patch that adds support for older NVIDIA GPUs, which you can do by using the `-Dffmpeg_static=true` meson option, for example:
 `meson setup --buildtype=release -Dffmpeg_static=true -Dstrip=true build`.
 
 ### Per-user installation
-To install into `~/.local` instead of `/usr/local`, run `./install-local.sh`. It does not require root and installs the binaries to `~/.local/bin`.
-You can override the prefix with `PREFIX=/some/path ./install-local.sh`.
+A per-user install puts the binaries in `~/.local/bin` and the systemd user unit in `~/.config/systemd/user`.
 Because `gsr-kms-server` is installed in a user-writable directory, it does not receive `cap_sys_admin`; use `-w portal` for monitor capture, or install system-wide if you need KMS capture.
+You can override the prefix with `PREFIX=/some/path ./install.sh`, and the build directory with `BUILD_DIR=/some/path`.
+To uninstall, run `./uninstall.sh` for a per-user install, or `PREFIX=/usr sudo ./uninstall.sh` for a system-wide install.
 An AUR PKGBUILD for the hvc1-patched git version is available under `aur/gpu-screen-recorder-hvc1-git`.
 
 You can also install GPU Screen Recorder from [flathub](https://flathub.org/apps/details/com.dec05eba.gpu_screen_recorder), which is the easiest method

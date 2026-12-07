@@ -1,5 +1,5 @@
 pkgbase = gpu-screen-recorder-hvc1-git
-	pkgdesc = GPU Screen Recorder with hvc1 tag patch for QuickTime/macOS-compatible HEVC (git)
+	pkgdesc = GPU Screen Recorder with hvc1 tag patch for Apple devices compatible HEVC (git)
 	pkgver = 6.2.1.hvc1.r4.g3f8a0c0
 	pkgrel = 1
 	url = https://github.com/zydezu/gpu-screen-recorder-hvc1-tag-patch
