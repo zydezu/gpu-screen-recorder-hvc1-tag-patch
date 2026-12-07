@@ -38,12 +38,28 @@ When you run `install.sh` it will use the system FFmpeg version. Depending on yo
 To fix this you can instead build GPU Screen Recorder with an FFmpeg patch that adds support for older NVIDIA GPUs, which you can do by using the `-Dffmpeg_static=true` meson option, for example:
 `meson setup --buildtype=release -Dffmpeg_static=true -Dstrip=true build`.
 
-### Per-user installation
-A per-user install puts the binaries in `~/.local/bin` and the systemd user unit in `~/.config/systemd/user`.
-Because `gsr-kms-server` is installed in a user-writable directory, it does not receive `cap_sys_admin`; use `-w portal` for monitor capture, or install system-wide if you need KMS capture.
+### Per-user vs system-wide installation
+`./install.sh` supports two modes:
+
+| | Per-user (`./install.sh`) | System-wide (`PREFIX=/usr sudo ./install.sh`) |
+|---|---|---|
+| Install prefix | `~/.local` | `/usr` |
+| Root required | no | yes |
+| Binaries | `~/.local/bin` | `/usr/bin` |
+| Build directory | `build-local` | `build` |
+| systemd user unit | `~/.config/systemd/user` | `/usr/lib/systemd/user` |
+| NVIDIA suspend fix | not installed | `/usr/lib/modprobe.d/gsr-nvidia.conf` |
+| `gsr-kms-server` capabilities | none | `cap_sys_admin=ep` |
+| Monitor capture (`-w screen`, `-w <monitor>`, `-w region`) | KMS asks for a password via `pkexec` (and fails in a systemd service) | passwordless KMS |
+| HDR/10-bit capture on Wayland | only with KMS, so effectively password-gated - portal cannot capture HDR | works with direct monitor capture |
+| Package manager tracking | none | none (use the AUR package for that) |
+
+Because `gsr-kms-server` is installed in a user-writable directory in the per-user mode, it does not receive `cap_sys_admin`: a capability on a binary you can replace would effectively be passwordless root. Use `-w portal` for monitor capture instead, or install system-wide if you need passwordless KMS capture or HDR.
+
+`~/.local/bin` normally comes before `/usr/bin` in `PATH`, so if both modes are installed, the per-user binary wins. Remove one of them if that is not what you want.
+
 You can override the prefix with `PREFIX=/some/path ./install.sh`, and the build directory with `BUILD_DIR=/some/path`.
 To uninstall, run `./uninstall.sh` for a per-user install, or `PREFIX=/usr sudo ./uninstall.sh` for a system-wide install.
-An AUR PKGBUILD for the hvc1-patched git version is available under `aur/gpu-screen-recorder-hvc1-git`.
 
 You can also install GPU Screen Recorder from [flathub](https://flathub.org/apps/details/com.dec05eba.gpu_screen_recorder), which is the easiest method
 to install GPU Screen Recorder on non-arch based distros (it includes both this CLI and the [UI version](https://git.dec05eba.com/gpu-screen-recorder-ui/about/)).
@@ -346,7 +362,9 @@ This is likely an AMD gpu driver issue. It only happens to certain generations o
 This issue hasn't been observed on X11 yet, but if you do observe it you can either record a window (`-w $(xdotool selectwindow)`) or change your xorg config to use software cursor instead (Add `Option "SWcursor" "true"` under modesetting "Device" section in your xorg config file).
 ## Password prompt shows up when I try to record my screen
 If GPU Screen Recorder is installed with -Dcapabilities=true (which is the default option) then `gsr-kms-server` is installed with admin capabilities.
-This removes a password prompt when recording a monitor with the `-w monitor` option (for example `-w screen`). However if the root user is disabled on the system then the password prompt will show up anyways.
+This removes a password prompt when recording a monitor with the `-w monitor` option (for example `-w screen`).
+A per-user install (`./install.sh` without `sudo`) deliberately skips this capability, so you will get the prompt; see [Per-user vs system-wide installation](#per-user-vs-system-wide-installation).
+If the root user is disabled on the system then the password prompt will show up anyways.
 If the root user is disabled on your system then you can instead record with `-w focused` or `-w window_id` on X11 or `-w portal` on Wayland.
 ## CPU/GPU usage is high
 CPU/GPU usage can be misleading. CPUs/GPUs have multiple power/performance levels and the CPU/GPU usage reported on the system may be the CPU/GPU usage at the current performance level.
